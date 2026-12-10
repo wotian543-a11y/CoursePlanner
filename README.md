@@ -2,7 +2,7 @@
 
 ## 1. 项目解决什么问题
 
-各门课的作业往往分散在教学平台、群消息和课堂通知里，提交前需要反复核对截止日期和提交要求。本项目是一个 Java Swing 桌面程序，用一张本地清单集中记录作业，帮助学生安排提交顺序，及时发现临近截止和已逾期的作业。
+各门课的作业往往分散在教学平台、群消息和课堂通知里，提交前需要反复核对截止日期和提交要求。本项目是一个 JavaFX 桌面程序，用一张本地清单集中记录作业，帮助学生安排提交顺序，及时发现临近截止和已逾期的作业。
 
 ## 2. 主要功能
 
@@ -23,12 +23,13 @@
 ## 3. 安装方法
 
 1. 从 GitHub 下载并解压源码，进入包含 `build.cmd` 和 `run.cmd` 的项目目录。
-2. 在 Windows 上安装 JDK 17 或更新版本，将 JDK 的 `bin` 目录加入 `PATH`。运行 `java -version` 和 `javac -version` 确认可用。项目无需第三方依赖。
-3. 在项目目录运行 `build.cmd` 生成 `CoursePlanner.jar`。在 PowerShell 中用 `.\build.cmd` 执行。拿到已经包含 `CoursePlanner.jar` 的作品包时，可直接使用 Java 17 或更新版本运行。
+2. 在 Windows 上安装 JDK 17 或更新版本。将 `JAVA_HOME` 指向 JDK 安装目录，或将 JDK 的 `bin` 目录加入 `PATH`。构建需要 `javac` 和 `jar`。
+3. 下载与系统架构对应的 JavaFX 21 SDK。将解压后的 SDK 目录放在项目的 `build\javafx-sdk`，使 `javafx.controls.jar` 位于 `build\javafx-sdk\lib` 内。也可使用环境变量 `JAVAFX_LIB` 指向已有 SDK 的 `lib` 目录。 [Windows SDK 下载](https://www.oracle.com/java/technologies/javase/javafx21-archive-downloads.html)
+4. 在项目目录运行 `build.cmd` 生成 `CoursePlanner.jar`。在 PowerShell 中用 `.\build.cmd` 执行。更新源码后重新构建，再用启动脚本打开应用。
 
 ## 4. 使用方法
 
-1. **启动。** 双击 `run.cmd` 进入正式清单，首次使用时为空。双击 `demo.cmd` 进入演示清单，首次启动时自动生成 5 条样例。也可以在项目目录运行 `java -jar CoursePlanner.jar`，加 `--demo` 进入演示清单。
+1. **启动。** 双击 `run.cmd` 进入正式清单，首次使用时为空。双击 `demo.cmd` 进入演示清单，首次启动时自动生成 5 条样例。PowerShell 中可用 `.\run.cmd` 或 `.\run.cmd --demo`。
 2. **新建作业。** 点击「新建作业」，选择作业类型，填写课程、作业名称和截止日期。截止日期使用 `YYYY-MM-DD` 格式，默认是当天。提交要求或交付清单可留空。确认后点击「保存」。
 3. **查找和筛选。** 输入关键词后点击「查找」或按 Enter，也可选择课程和状态筛选。点击「重置」可清空关键词和筛选条件。
 4. **维护作业。** 选中一行后点击「编辑」修改内容，点击「标记完成」或「撤销完成」切换状态。撤销完成后，程序会按当前日期重新计算状态。点击「删除」后还需确认。
@@ -59,14 +60,14 @@
 
 ### 日期输入错误
 
-其他字段照常填写，将截止日期改为 `2026-02-30` 后点击「保存」。界面弹出「请输入有效日期，格式为 YYYY-MM-DD，例如 2026-12-08。」清单不会新增记录。确认提示后回到表单，可以改正日期再保存。
+其他字段照常填写，将截止日期改为 `2026-02-30` 后点击「保存」。表单内显示「请输入有效日期，格式为 YYYY-MM-DD，例如 2026-12-08。」已填写的内容仍在，可以改正日期再保存。
 
 ## 源码结构
 
 | 文件 | 用途 |
 | --- | --- |
 | `Main.java` | 启动窗口、准备演示数据、为同一清单加文件锁 |
-| `PlannerFrame.java` | Swing 窗口、菜单、表格和表单 |
+| `PlannerView.java`、`planner.css` | JavaFX 窗口、菜单、表格、表单和样式 |
 | `TaskService.java` | 作业增删改、条件查询、保存提交 |
 | `CourseTask.java` | 作业模型、两种子类和截止状态计算 |
 | `TaskStore.java`、`TsvTaskStore.java` | 存储接口、UTF-8 文件读写 |

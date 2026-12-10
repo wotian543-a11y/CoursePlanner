@@ -1,8 +1,5 @@
 package courseplanner;
 
-import java.awt.Font;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
@@ -13,11 +10,11 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
-import javax.swing.plaf.FontUIResource;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import javafx.application.Platform;
+import javafx.scene.control.Alert;
+import javafx.stage.Stage;
 
 public final class Main {
     private Main() { }
@@ -53,19 +50,15 @@ public final class Main {
             store.save(demoTasks(LocalDate.now(clock)));
         }
         TaskService service = new TaskService(store, clock);
-        CountDownLatch closeSignal = new CountDownLatch(1);
-        SwingUtilities.invokeAndWait(() -> {
-            setupLook();
-            PlannerFrame planner = new PlannerFrame(service, demo);
-            planner.addWindowListener(new WindowAdapter() {
-                @Override
-                public void windowClosed(WindowEvent event) {
-                    closeSignal.countDown();
-                }
+        runJavaFx(closed -> {
+            Stage stage = new Stage();
+            PlannerView planner = new PlannerView(stage, service, demo);
+            stage.setOnHidden(event -> {
+                planner.stop();
+                closed.complete(null);
             });
-            planner.setVisible(true);
+            stage.show();
         });
-        closeSignal.await();
     }
 
     static List<CourseTask> demoTasks(LocalDate today) {
@@ -82,22 +75,31 @@ public final class Main {
                         today.plusDays(8), "项目源代码、样例图和运行说明。", false));
     }
 
-    static void setupLook() {
-        FontUIResource font = new FontUIResource(new Font("Microsoft YaHei UI", Font.PLAIN, 14));
-        UIManager.getLookAndFeelDefaults().remove("MenuBar.gradient");
-        UIManager.getLookAndFeelDefaults().remove("Button.gradient");
-        for (Object key : UIManager.getDefaults().keySet().toArray()) {
-            if (UIManager.get(key) instanceof Font) {
-                UIManager.put(key, font);
-            }
-        }
-        UIManager.put("OptionPane.buttonFont", font);
+    private static void showStartupError(String message) throws Exception {
+        runJavaFx(closed -> {
+            Alert alert = new Alert(Alert.AlertType.ERROR, message);
+            alert.setTitle("课程作业管理");
+            alert.setHeaderText(null);
+            alert.getDialogPane().getStylesheets().add(PlannerView.STYLESHEET);
+            alert.setOnHidden(event -> closed.complete(null));
+            alert.show();
+        });
     }
 
-    private static void showStartupError(String message) throws Exception {
-        SwingUtilities.invokeAndWait(() -> {
-            setupLook();
-            JOptionPane.showMessageDialog(null, message, "课程作业管理", JOptionPane.ERROR_MESSAGE);
+    private static void runJavaFx(Consumer<CompletableFuture<Void>> showWindow) throws Exception {
+        CompletableFuture<Void> closed = new CompletableFuture<>();
+        Platform.startup(() -> {
+            try {
+                Platform.setImplicitExit(false);
+                showWindow.accept(closed);
+            } catch (RuntimeException | Error failure) {
+                closed.completeExceptionally(failure);
+            }
         });
+        try {
+            closed.get();
+        } finally {
+            Platform.exit();
+        }
     }
 }
