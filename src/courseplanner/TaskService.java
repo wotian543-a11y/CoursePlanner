@@ -38,7 +38,17 @@ final class TaskService {
                 matches.add(task);
             }
         }
-        matches.sort(Comparator.comparing(CourseTask::dueDate).thenComparing(CourseTask::title));
+        // 未完成且尚未过期的作业排在最前，其次是逾期作业，最后是已完成作业。
+        Comparator<CourseTask> byGroup = Comparator.comparingInt(task -> switch (task.statusOn(today)) {
+            case ACTIVE, SOON -> 0;
+            case OVERDUE -> 1;
+            case DONE -> 2;
+        });
+        Comparator<CourseTask> byDate = Comparator.comparing(CourseTask::dueDate);
+        // 同组内只有逾期作业按日期倒序，便于先看到刚过期的作业。
+        matches.sort(byGroup.thenComparing((left, right) -> left.statusOn(today) == CourseTask.Status.OVERDUE
+                        ? byDate.compare(right, left) : byDate.compare(left, right))
+                .thenComparing(CourseTask::title));
         return matches;
     }
 
